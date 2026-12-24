@@ -4,6 +4,24 @@ Kućni bioskop: filmovi i serije sa tvog računara ili Android uređaja, na tele
 
 *English: a home media server for Windows and Android, with players for Android TV, Windows and web browsers. The interface is in Montenegrin.*
 
+![Početna na televizoru](slike/tv-pocetna.png)
+
+| | |
+|---|---|
+| ![Filmovi na TV-u](slike/tv-filmovi.png) Filmovi na TV-u | ![Detalji filma](slike/tv-detalji.png) Detalji filma |
+| ![Server na Windowsu](slike/server-filmovi.png) Server na Windowsu | ![Web plejer](slike/web-pocetna.png) Gledanje u browseru |
+
+<sub>Na slikama je probna biblioteka sa slobodnim filmovima [Blender Studija](https://studio.blender.org/films/). Plakati su nacrtani za ove slike.</sub>
+
+## Šta može
+
+- Sam prepoznaje filmove i serije po imenu fajla i skida plakate, opise i glumce sa TMDB-a.
+- Pamti dokle si stigao, pa nastaviš na drugom uređaju.
+- Titlovi pored filma ili ugrađeni u fajl, sa izborom veličine i izgleda.
+- Slika: Original, Popuni i Razvuci, uz uklanjanje crnih traka koje su dio snimka.
+- Slanje filmova i serija sa jednog servera na drugi, na primjer na tablet za put.
+- Radi i sa televizorima koji podržavaju DLNA.
+
 ## Šta mi treba?
 
 Programi su na stranici [Releases](../../releases/latest).

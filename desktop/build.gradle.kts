@@ -49,11 +49,12 @@ tasks.register<JavaExec>("genIcon") {
         rootProject.file("core/src/main/resources").absolutePath, rootProject.file("tv/src/main/res").absolutePath)
 }
 
-// Alat: renderuje ekrane u PNG radi provjere dizajna
+// Alat: slike ekrana za README (folder slike). -Pdemo=<folder probne biblioteke> -Pport=<port za probni server>
 tasks.register<JavaExec>("snapshots") {
     group = "kb"
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("kb.desktop.tools.SnapshotsKt")
-    args(rootProject.file("_snapshots").absolutePath)
+    args(rootProject.file("slike").absolutePath,
+        providers.gradleProperty("demo").getOrElse(rootProject.file("_snapshots/_data").absolutePath), providers.gradleProperty("port").getOrElse(""))
     jvmArgs("-Dfile.encoding=UTF-8")
 }

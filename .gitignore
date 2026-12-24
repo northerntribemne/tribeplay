@@ -1,0 +1,30 @@
+# izgrađeno i lokalna podešavanja
+build/
+.gradle/
+.kotlin/
+.idea/
+.skiko/
+local.properties
+*.iml
+*.log
+*.jks
+*.keystore
+
+# gotovi programi (objavljuju se kao Releases)
+/APLIKACIJA/
+/TELEFON APK/
+/TV APK/
+/_izdanje/
+/INSTALER/_build/
+*.exe
+*.msi
+*.apk
+
+# VLC se uzima iz instaliranog programa: pripremi-vlc.ps1
+/vlc-runtime/
+
+# lokalno održavanje i radni fajlovi
+/CUVAR/
+/TV ODRZAVANJE/
+/_files_staro/
+/_snapshots/

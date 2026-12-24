@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ikona „Fajlovi": žuti folder na tamnoplavoj podlozi -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FF1E3550" android:pathData="M10,2h28a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-28a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8z" />
+    <path android:fillColor="#FFF4C040" android:pathData="M10,14a2,2 0,0 1,2 -2h8l3,3h13a2,2 0,0 1,2 2v17a2,2 0,0 1,-2 2h-24a2,2 0,0 1,-2 -2z" />
+    <path android:fillColor="#FFFFD970" android:pathData="M10,19h28v15a2,2 0,0 1,-2 2h-24a2,2 0,0 1,-2 -2z" />
+</vector>

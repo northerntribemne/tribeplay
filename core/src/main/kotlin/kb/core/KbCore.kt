@@ -18,6 +18,7 @@ class KbCore(val dataDir: File) {
     val tmdb = Tmdb { settings.tmdbKey }
     val imdb = Imdb(repo, tmdb, settings)
     val library = Library(repo, tmdb, settings, imagesDir, imdb)
+    val webAudio = WebAudio(repo, tmdb)
     val devices = Devices()
     /** Zahtjevi koji su u toku (gledanje, slanje…) — telefon u štedljivom režimu spava kad ih nema. */
     val activeRequests = java.util.concurrent.atomic.AtomicInteger(0)

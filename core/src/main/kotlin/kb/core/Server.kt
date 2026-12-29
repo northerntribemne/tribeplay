@@ -205,6 +205,25 @@ class MediaServer(private val core: KbCore) {
                     }, ContentType.Application.Json
                 )
             }
+            // zvukovi u fajlu za web plejer; POST ?sel=eng.0 pamti izbor za film, odnosno cijelu seriju
+            get("/api/audio/{kind}/{id}") {
+                val kind = call.parameters["kind"]; val id = call.parameters["id"]?.toLongOrNull()
+                val file = mediaFile(kind, id) ?: return@get call.respond(HttpStatusCode.NotFound)
+                val list = withContext(Dispatchers.IO) { core.webAudio.options(kind, id!!, file) }
+                call.respondText(kotlinx.serialization.json.buildJsonArray {
+                    list.forEach { o -> add(kotlinx.serialization.json.buildJsonObject {
+                        put("sel", kotlinx.serialization.json.JsonPrimitive(o.sel))
+                        put("label", kotlinx.serialization.json.JsonPrimitive(o.label))
+                        put("current", kotlinx.serialization.json.JsonPrimitive(o.current))
+                    }) }
+                }.toString(), ContentType.Application.Json)
+            }
+            post("/api/audio/{kind}/{id}") {
+                val kind = call.parameters["kind"]; val id = call.parameters["id"]?.toLongOrNull()
+                val file = mediaFile(kind, id) ?: return@post call.respond(HttpStatusCode.NotFound)
+                val ok = withContext(Dispatchers.IO) { core.webAudio.save(kind, id!!, file, call.request.queryParameters["sel"] ?: "") }
+                call.respond(if (ok) HttpStatusCode.NoContent else HttpStatusCode.BadRequest)
+            }
             get("/api/embsub/{kind}/{id}/{idx}") {
                 val file = mediaFile(call.parameters["kind"], call.parameters["id"]?.toLongOrNull()) ?: return@get call.respond(HttpStatusCode.NotFound)
                 val idx = call.parameters["idx"]?.toIntOrNull() ?: -1
@@ -375,7 +394,9 @@ class MediaServer(private val core: KbCore) {
             call.response.header("CaptionInfo.sec", "http://${call.request.host()}:${call.request.port()}/api/subs/$kind/$id/0")
         }
         val type = ContentType.parse(videoMime(file))
-        val patches = if (web) MkvSubs.hidePatches(file) else emptyList()
+        val patches = if (web) withContext(Dispatchers.IO) {
+            MkvSubs.hidePatches(file) + core.webAudio.patches(kind, id!!, file, call.request.queryParameters["audio"])
+        } else emptyList()
         call.respond(if (patches.isEmpty()) LocalFileContent(file, type) else PatchedFileContent(file, type, patches))
     }
 

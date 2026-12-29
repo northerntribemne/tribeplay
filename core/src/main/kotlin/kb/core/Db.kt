@@ -117,6 +117,9 @@ class Db(file: File) {
             """CREATE TABLE IF NOT EXISTS imdb(
                 media TEXT NOT NULL, tmdb_id INTEGER NOT NULL, imdb_id TEXT, rating REAL, votes INTEGER,
                 fetched_at INTEGER, PRIMARY KEY(media, tmdb_id))""",
+            // web plejer: izabrani zvuk po naslovu i originalni jezik sa TMDB-a
+            "CREATE TABLE IF NOT EXISTS audio_pref(key TEXT PRIMARY KEY, sel TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS original_lang(media TEXT NOT NULL, tmdb_id INTEGER NOT NULL, lang TEXT NOT NULL, PRIMARY KEY(media, tmdb_id))",
         )
         private val MIGRATIONS = listOf(
             "ALTER TABLE movies ADD COLUMN credits_done INTEGER DEFAULT 0",

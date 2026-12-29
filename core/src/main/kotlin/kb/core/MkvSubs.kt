@@ -90,7 +90,7 @@ object MkvSubs {
     private const val BLOCK = 0xA1L
     private const val BLOCK_DUR = 0x9BL
 
-    private data class Info(val tracks: List<Track>, val segStart: Long, val segEnd: Long, val firstCluster: Long, val scale: Long)
+    private data class Info(val tracks: List<Track>, val audio: List<Track>, val segStart: Long, val segEnd: Long, val firstCluster: Long, val scale: Long)
 
     private fun parseTrack(r: Reader, end: Long, idx: Int): Track? {
         var num = 0L; var type = 0L; var codec = ""; var lang = "eng"; var ietf: String? = null; var name: String? = null
@@ -109,7 +109,8 @@ object MkvSubs {
             }
             r.pos = e
         }
-        if (type != 17L || codec !in TEXT_CODECS) return null
+        val text = type == 17L && codec in TEXT_CODECS
+        if (!text && type != 2L) return null
         return Track(idx, num, codec, (ietf?.substringBefore('-') ?: lang), name, def, forced, codecPos)
     }
 
@@ -122,6 +123,7 @@ object MkvSubs {
         val segStart = r.pos
         val segEnd = if (sz < 0) r.len else minOf(r.len, segStart + sz)
         val tracks = mutableListOf<Track>()
+        val audio = mutableListOf<Track>()
         var scale = 1_000_000L
         var firstCluster = -1L
         var gotTracks = false
@@ -137,24 +139,30 @@ object MkvSubs {
                     gotTracks = true
                     var n = 0
                     while (r.pos < e) { val i = r.id(); val z = r.size(); val ee = r.pos + z
-                        if (i == TRACK_ENTRY) parseTrack(r, ee, n)?.let { tracks += it.copy(index = tracks.size) }
+                        if (i == TRACK_ENTRY) parseTrack(r, ee, n)?.let { t -> (if (t.codec in TEXT_CODECS) tracks else audio).let { l -> l += t.copy(index = l.size) } }
                         n++; r.pos = ee }
                 }
             }
             r.pos = e
         }
-        Info(tracks, segStart, segEnd, firstCluster, scale)
+        Info(tracks, audio, segStart, segEnd, firstCluster, scale)
     }
 
     // ---------------------------------------------------------------- javni dio
 
-    private val trackCache = ConcurrentHashMap<String, List<Track>>()
+    private val NONE = emptyList<Track>() to emptyList<Track>()
+    private val trackCache = ConcurrentHashMap<String, Pair<List<Track>, List<Track>>>()
 
     /** Tekstualni titlovi u MKV-u (brzo — čita samo zaglavlje). */
-    fun tracks(f: File): List<Track> {
-        if (!f.name.lowercase().endsWith(".mkv") && !f.name.lowercase().endsWith(".webm")) return emptyList()
+    fun tracks(f: File): List<Track> = both(f).first
+
+    /** Zvukovi u MKV-u, redom kao u fajlu. */
+    fun audio(f: File): List<Track> = both(f).second
+
+    private fun both(f: File): Pair<List<Track>, List<Track>> {
+        if (!f.name.lowercase().endsWith(".mkv") && !f.name.lowercase().endsWith(".webm")) return NONE
         val key = "${f.path}|${f.length()}|${f.lastModified()}"
-        return trackCache.getOrPut(key) { runCatching { readInfo(f)?.tracks }.onFailure { Log.e("mkv tracks", it) }.getOrNull().orEmpty() }
+        return trackCache.getOrPut(key) { runCatching { readInfo(f)?.let { it.tracks to it.audio } }.onFailure { Log.e("mkv tracks", it) }.getOrNull() ?: NONE }
     }
 
     /**

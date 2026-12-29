@@ -220,6 +220,15 @@ class Repo(val db: Db) {
         db.exec("DELETE FROM progress WHERE key=?", episodeKey(id))
     }
 
+    // ---------- zvuk u web plejeru ----------
+    fun audioPref(key: String): String? = db.query("SELECT sel FROM audio_pref WHERE key=?", key) { it.getString(1) }.firstOrNull()
+    fun saveAudioPref(key: String, sel: String) =
+        db.exec("INSERT INTO audio_pref(key,sel) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET sel=excluded.sel", key, sel)
+    fun originalLang(media: String, tmdbId: Int): String? =
+        db.query("SELECT lang FROM original_lang WHERE media=? AND tmdb_id=?", media, tmdbId) { it.getString(1) }.firstOrNull()
+    fun saveOriginalLang(media: String, tmdbId: Int, lang: String) =
+        db.exec("INSERT INTO original_lang(media,tmdb_id,lang) VALUES(?,?,?) ON CONFLICT(media,tmdb_id) DO UPDATE SET lang=excluded.lang", media, tmdbId, lang)
+
     // ---------- napredak gledanja ----------
     private fun progOf(r: ResultSet) = Progress(r.getString(1), r.getLong(2), r.getLong(3), r.getLong(4), r.getInt(5) == 1)
 

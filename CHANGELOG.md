@@ -1,5 +1,10 @@
 # Novine
 
+## 1.1.1
+
+- Gledanje u browseru: izbor zvuka kad fajl ima više jezika (dugme „Zvuk", taster 4 ili plavi). Izbor se pamti za film, odnosno cijelu seriju.
+- U browseru se sam bira originalni jezik, a ne prvi zvuk u fajlu.
+
 ## 1.1.0
 
 Prvo javno izdanje. Svi programi od sada imaju istu verziju.

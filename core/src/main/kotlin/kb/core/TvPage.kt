@@ -130,7 +130,7 @@ if(!Element.prototype.closest)Element.prototype.closest=function(s){var e=this;w
 <div id="ptoast"></div><div id="perr"></div>
 <div id="pov"><div id="ptitle"></div><div id="pbar"><s></s><i></i></div>
 <div id="ptime"><span id="pcur">0:00</span><span id="pdur">0:00</span></div>
-<div id="pctl"><span class="pb" data-a="pp">❚❚ / ▶</span><span class="pb" data-a="sub">Titlovi</span><span class="pb" data-a="sc" id="psc">Boja titla</span><span class="pb" data-a="sb" id="psb">Pozadina</span><span class="pb" data-a="sz" id="psz">Veličina</span><span class="pb" data-a="fit" id="pfit">Slika: Original</span></div><div id="phint">OK pauza · ◀ ▶ premotavanje · ▲ titlovi · ▼ režim slike · 1/crveni boja · 2/zeleni pozadina · 3/žuti veličina titla · Nazad izlaz</div></div></div>
+<div id="pctl"><span class="pb" data-a="pp">❚❚ / ▶</span><span class="pb" data-a="snd" id="psnd">Zvuk</span><span class="pb" data-a="sub">Titlovi</span><span class="pb" data-a="sc" id="psc">Boja titla</span><span class="pb" data-a="sb" id="psb">Pozadina</span><span class="pb" data-a="sz" id="psz">Veličina</span><span class="pb" data-a="fit" id="pfit">Slika: Original</span></div><div id="phint">OK pauza · ◀ ▶ premotavanje · ▲ titlovi · ▼ režim slike · 1/crveni boja · 2/zeleni pozadina · 3/žuti veličina titla · 4/plavi zvuk · Nazad izlaz</div></div></div>
 <script>
 var tab='home',cur=null,cache={},layer='main',home=null,searchT=null;
 function q(s,r){return (r||document).querySelector(s)}
@@ -252,6 +252,10 @@ function renderHomeSoft(){get('/api/home',function(h){if(!h||!q('#rows'))return;
 function metaLine(o){return [o.year,o.runtime?(Math.floor(o.runtime/60)?Math.floor(o.runtime/60)+' h ':'')+(o.runtime%60)+' min':'',o.rating?'<span class="r">★ '+o.rating.toFixed(1)+'</span>':'',o.imdb?'<span class="r">IMDb '+o.imdb.toFixed(1)+'</span>':'',(o.genres||[]).slice(0,3).join(', ')].filter(Boolean).join(' &nbsp;·&nbsp; ')}
 function btn(label,pri,fn){var b=document.createElement('div');b.className='btn f'+(pri?' pri':'');b.textContent=label;b.onok=fn;return b}
 function warmSubs(kind,id){get('/api/embsubs/'+kind+'/'+id,function(l){if(l&&l.length){var x=new XMLHttpRequest();x.open('GET',l[0].url);x.send()}})}
+// dugme „Zvuk: …" na stranici naslova, samo kad fajl ima više zvukova (za daljinske bez brojeva i boja)
+function sndBtn(box,kind,id){get('/api/audio/'+kind+'/'+id,function(l){if(!l||l.length<2||!document.body.contains(box))return;
+ var i=sndCur(l),b=btn('Zvuk: '+l[i].label,false,function(){i=(i+1)%l.length;b.textContent='Zvuk: '+l[i].label;post('/api/audio/'+kind+'/'+id+'?sel='+l[i].sel,{})});box.appendChild(b)})}
+function sndCur(l){for(var i=0;i<l.length;i++)if(l[i].current)return i;return 0}
 function openMovie(id){window._reopen=function(){openMovie(id)};warmSubs('movie',id);get('/api/movies/'+id,function(m){if(!m)return;
  openDetail('<div class="tx"><h1>'+esc(m.title)+'</h1><div class="meta">'+metaLine(m)+'</div><div class="ov">'+esc(m.overview||'')+'</div>'+
   (m.director||m.cast.length?'<div class="ppl">'+(m.director?'Režija: '+esc(m.director)+'<br>':'')+(m.cast.length?'Uloge: '+esc(m.cast.slice(0,6).join(', ')):'')+'</div>':'')+'<div id="btns"></div></div>',m.backdrop||m.poster);
@@ -259,11 +263,12 @@ function openMovie(id){window._reopen=function(){openMovie(id)};warmSubs('movie'
  b.appendChild(btn(resume?'▶  Nastavi od '+fmt(m.positionMs):'▶  Pusti',true,function(){play(m.streamUrl,m.title,key,resume?m.positionMs:0,m.subtitles)}));
  if(resume)b.appendChild(btn('Od početka',false,function(){play(m.streamUrl,m.title,key,0,m.subtitles)}));
  var w=btn(m.watched?'✓ Odgledano':'Označi kao odgledano',false,function(){m.watched=!m.watched;post('/api/watched',{key:key,watched:m.watched});w.textContent=m.watched?'✓ Odgledano':'Označi kao odgledano'});
- b.appendChild(w);setFocus(q('#btns .f'))})}
+ b.appendChild(w);sndBtn(b,'movie',m.id);setFocus(q('#btns .f'))})}
 function openShow(id,keepSeason){window._reopen=function(){openShow(id,window._season)};get('/api/shows/'+id,function(s){if(!s)return;
  openDetail('<div class="tx" style="padding-bottom:3rem"><h1>'+esc(s.title)+'</h1><div class="meta">'+metaLine(s)+'</div><div class="ov" style="margin-bottom:3rem">'+esc(s.overview||'')+'</div><div id="btns"></div></div><div class="seasons" id="seas"></div><div class="eps" id="eps"></div>',s.backdrop||s.poster);
  var nu=s.nextUp,b=q('#btns');if(nu)warmSubs('episode',nu.id);
  if(nu)b.appendChild(btn('▶  '+(nu.positionMs>30000?'Nastavi ':'Pusti ')+'S'+nu.season+' E'+nu.episode,true,function(){playEp(s,nu)}));
+ var se0=nu||(s.seasons[0]&&s.seasons[0].episodes[0]);if(se0)sndBtn(b,'episode',se0.id);
  var sea=q('#seas'),pick=keepSeason!=null?keepSeason:(nu?nu.season:(s.seasons[0]&&s.seasons[0].number));
  function showSeason(n){window._season=n;qa('.btn',sea).forEach(function(x){x.classList.toggle('sel',x.dataset.n==n)});var box=q('#eps');box.innerHTML='';
   s.seasons.forEach(function(se){if(se.number!=n)return;se.episodes.forEach(function(e){var d=document.createElement('div');d.className='ep f';
@@ -278,6 +283,15 @@ function playEp(s,e){play(e.streamUrl,s.title+' — S'+e.season+' E'+e.episode+(
 function playEpisode(id,title){get('/api/episodes/'+id,function(e){if(!e)return;play(e.streamUrl,title,'e:'+e.id,e.positionMs>30000&&!e.watched?e.positionMs:0,e.subtitles)})}
 
 // ---------- plejer ----------
+// zvuk: server u fajlu koji šalje ostavi samo jedan (browser na TV-u ne zna da bira), pa promjena = ponovo učitaj od istog mjesta
+var snds=[],snd=0,sndId=null,sndT=null,sndRaw=false,vUrl='',startAt=0,vPause=false;
+function sndLabel(){var b=q('#psnd');if(b)b.textContent=snds.length>1?'Zvuk: '+snds[snd].label:'Zvuk'}
+function setSrc(sel){V.src=vUrl+(vUrl.indexOf('?')<0?'?':'&')+'web=1'+(sel?'&audio='+sel:'');spin(true)}
+function sndReload(sel,keepPause){startAt=seekTo!=null?seekTo:(V.currentTime||startAt);vPause=keepPause&&V.paused;clearTimeout(seekT);seekTo=null;
+ setSrc(sel);if(!vPause){var p=V.play();if(p&&p.catch)p.catch(function(){})}}
+function nextSnd(){if(snds.length<2){toast(snds.length?'Ovaj fajl ima samo jedan zvuk':'Nema izbora zvuka za ovaj fajl');return}
+ snd=(snd+1)%snds.length;sndLabel();toast('Zvuk: '+snds[snd].label);clearTimeout(sndT);
+ sndT=setTimeout(function(){if(layer!='player'||!sndId)return;sndRaw=false;post('/api/audio/'+sndId+'?sel='+snds[snd].sel,{});sndReload(snds[snd].sel,true)},900)}
 var V=q('#vid'),pkey=null,psubs=[],psub=-1,ovT=null,saveT=null,seekTo=null,seekT=null,toastT=null;
 function play(url,title,key,startMs,subs){pkey=key;subCues={};subReq={};psubs=subs||[];q('#ptitle').textContent=title;q('#perr').style.display='none';
  qa('track',V).forEach(function(t){V.removeChild(t)});
@@ -287,12 +301,17 @@ function play(url,title,key,startMs,subs){pkey=key;subCues={};subReq={};psubs=su
   var had=psubs.length;l.forEach(function(e){e.emb=1;psubs.push(e);addTrack(e)});
   if(!had){for(var i=0;i<psubs.length;i++)if(/^(srp|scc|sr|hrv|scr|hr|bos|bs|cnr)/i.test(psubs[i].language||'')){psub=i;break}}
   applySub();if(psub>=0)toast('Titlovi: '+psubs[psub].label)});
- q('#player').style.display='block';layer='player';history.pushState({l:'player'},'');V.src=url+(url.indexOf('?')<0?'?':'&')+'web=1';spin(true);
+ snds=[];snd=0;sndRaw=false;clearTimeout(sndT);sndLabel();sndId=m?m[1]+'/'+m[2]:null;vUrl=url;startAt=startMs/1000;vPause=false;
+ if(sndId)(function(sid){get('/api/audio/'+sid,function(l){if(!l||sid!=sndId||layer!='player')return;snds=l;snd=sndCur(l);sndLabel()})})(sndId);
+ q('#player').style.display='block';layer='player';history.pushState({l:'player'},'');setSrc('');
  barReset();V.style.transform='';
- V.onloadedmetadata=function(){if(startMs)V.currentTime=startMs/1000;applySub();applyFit()};
+ V.onloadedmetadata=function(){if(startAt)V.currentTime=startAt;if(vPause)spin(false);applySub();applyFit()};
  V.oncanplay=function(){spin(false)};V.onwaiting=function(){spin(true)};V.onplaying=function(){spin(false)};
  V.ontimeupdate=upd;V.onended=function(){post('/api/watched',{key:pkey,watched:true});pkey=null;history.back()};
- V.onerror=function(){spin(false);var e=q('#perr');e.innerHTML='Ovaj televizor ne može da pusti ovaj fajl u browser-u.<small>Pusti ga preko aplikacije „Media” na televizoru (server „{{NAME}}”) — ona podržava više formata.</small>';e.style.display='block'};
+ V.onerror=function(){if(layer!='player')return;
+  // TV ne prihvata fajl sa sakrivenim zvukovima → jednom probaj kakav jeste
+  if(snds.length>1&&!sndRaw){sndRaw=true;tpLog('zvuk: TV odbio izmijenjeni fajl, puštam original');sndReload('file',false);return}
+  spin(false);var e=q('#perr');e.innerHTML='Ovaj televizor ne može da pusti ovaj fajl u browser-u.<small>Pusti ga preko aplikacije „Media” na televizoru (server „{{NAME}}”) — ona podržava više formata.</small>';e.style.display='block'};
  var p=V.play();if(p&&p.catch)p.catch(function(){});showOv();clearInterval(saveT);saveT=setInterval(save,10000)}
 // Titl crta stranica sama iz VTT-a sa servera (Hisense VIDAA ne daje tekst iz <track>, pa nije bilo ničega)
 var subCues={},subReq={};
@@ -317,7 +336,7 @@ function drawSubs(){var e=q('#psubs'),c=psub>=0?subCues[psub]:null,t=seekTo!=nul
  var x=h.join('<br>');if(x!=lastSubs){lastSubs=x;e.innerHTML=x}}
 setInterval(function(){if(layer=='player'&&psub>=0)drawSubs()},250);
 function save(){if(!pkey||!V.duration||isNaN(V.duration))return;post('/api/progress',{key:pkey,positionMs:Math.floor(V.currentTime*1000),durationMs:Math.floor(V.duration*1000)})}
-function closePlayer(ended){exitFull();if(!ended&&pkey)save();q('#psubs').innerHTML='';lastSubs='';clearInterval(saveT);V.pause();V.removeAttribute('src');pkey=null;try{V.load()}catch(e){}
+function closePlayer(ended){exitFull();if(!ended&&pkey)save();q('#psubs').innerHTML='';lastSubs='';clearInterval(saveT);clearTimeout(sndT);sndId=null;V.pause();V.removeAttribute('src');pkey=null;try{V.load()}catch(e){}
  q('#player').style.display='none';layer=q('#detail').style.display=='block'?'detail':'main';
  if(layer=='detail'){var keepPrev=window._prevFocus;if(window._reopen)setTimeout(window._reopen,400)}
  else if(tab=='home')showTab('home')}
@@ -394,7 +413,7 @@ function subStyle(w){if(w=='sc')sc=(sc+1)%SUBCOL.length;else if(w=='sb')sb=(sb+1
  try{localStorage.setItem('tpSubCol',sc);localStorage.setItem('tpSubBg',sb);localStorage.setItem('tpSubSz',sz)}catch(e){}
  applyCue();var e=q('#ptoast');toast('Titl: '+SUBCOL[sc][1]+' · '+SUBBG[sb][1]+' · '+SUBSZ[sz][1]);e.style.color=SUBCOL[sc][0]}
 applyCue();
-function pAct(a){if(a=='sc'||a=='sb'||a=='sz'){subStyle(a);showOv();return}if(a=='fit'){nextFit();showOv();return}if(a=='pp'){if(V.paused){V.play();toast('▶')}else{V.pause();toast('❚❚')}}else if(a=='rw')seek(-10);else if(a=='ff')seek(30);
+function pAct(a){if(a=='sc'||a=='sb'||a=='sz'){subStyle(a);showOv();return}if(a=='fit'){nextFit();showOv();return}if(a=='snd'){nextSnd();showOv();return}if(a=='pp'){if(V.paused){V.play();toast('▶')}else{V.pause();toast('❚❚')}}else if(a=='rw')seek(-10);else if(a=='ff')seek(30);
  else if(a=='sub'){if(!psubs.length){toast('Nema titlova');return}psub=psub+1>=psubs.length?-1:psub+1;applySub();toast(psub<0?'Titlovi: isključeni':'Titlovi: '+psubs[psub].label)}
  else if(a=='x')history.back();showOv()}
 qa('.pb').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();pAct(b.dataset.a)}});
@@ -407,6 +426,7 @@ function playerKey(ev){var k=ev.keyCode;ev.preventDefault();
   var step=held>20?120:held>8?60:held>3?30:10;seek((k==37||k==412?-1:1)*step);return}
  if(k==38){if(!psubs.length){toast('Nema titlova');return}psub=psub+1>=psubs.length?-1:psub+1;applySub();toast(psub<0?'Titlovi: isključeni':'Titlovi: '+psubs[psub].label);return}
  if(k==40){nextFit();showOv();return}
+ if(k==52||k==100||k==406){nextSnd();showOv();return}
  if(k==49||k==97||k==403){subStyle('sc');showOv();return}
  if(k==50||k==98||k==404){subStyle('sb');showOv();return}
  if(k==51||k==99||k==405){subStyle('sz');showOv();return}}
